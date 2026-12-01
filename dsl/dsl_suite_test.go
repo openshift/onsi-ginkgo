@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"strings"
 	"testing"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -51,7 +52,8 @@ var _ = It("ensures complete coverage of the core dsl", func() {
 	Ω(err).ShouldNot(HaveOccurred())
 	expectedSymbols := []string{}
 	for fn, file := range pkgs["ginkgo"].Files {
-		if fn == "../deprecated_dsl.go" {
+		// *_patch.go files hold downstream-only API (openshift-tests) that is intentionally not re-exported via dsl/
+		if fn == "../deprecated_dsl.go" || strings.HasSuffix(fn, "_patch.go") {
 			continue
 		}
 		expectedSymbols = append(expectedSymbols, ExtractSymbols(file)...)

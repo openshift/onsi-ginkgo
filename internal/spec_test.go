@@ -22,6 +22,38 @@ var _ = Describe("Spec and Specs", func() {
 		})
 	})
 
+	Describe("spec.OrderedContainer()", func() {
+		It("returns the info for specs in an OrderedGroup container", func() {
+			group := N(ntCon, "group", OrderedGroup())
+			spec := S(N(ntCon, "outer"), group, N(ntCon, "inner"), N(ntIt, "it"))
+			info, ok := spec.OrderedContainer()
+			Ω(ok).Should(BeTrue())
+			Ω(info.ID).Should(Equal(group.ID))
+			Ω(info.Text).Should(Equal("outer group"))
+			Ω(info.MarkedOrderedGroup).Should(BeTrue())
+		})
+
+		It("returns MarkedOrderedGroup false for plain Ordered containers", func() {
+			group := N(ntCon, "group", Ordered)
+			info, ok := S(group, N(ntIt, "it")).OrderedContainer()
+			Ω(ok).Should(BeTrue())
+			Ω(info.ID).Should(Equal(group.ID))
+			Ω(info.MarkedOrderedGroup).Should(BeFalse())
+		})
+
+		It("returns false outside Ordered containers", func() {
+			_, ok := S(N(ntCon, "group"), N(ntIt, "it")).OrderedContainer()
+			Ω(ok).Should(BeFalse())
+		})
+
+		It("returns MarkedOrderedGroup false when the label is only on a nested container", func() {
+			spec := S(N(ntCon, "outer", Ordered), N(ntCon, "inner", OrderedGroup()), N(ntIt, "it"))
+			info, ok := spec.OrderedContainer()
+			Ω(ok).Should(BeTrue())
+			Ω(info.MarkedOrderedGroup).Should(BeFalse())
+		})
+	})
+
 	Describe("spec.SubjectID()", func() {
 		It("returns the ID of the spec's it node", func() {
 			nIt := N(ntIt)
