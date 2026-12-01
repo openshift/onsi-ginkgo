@@ -925,7 +925,18 @@ var _ = Describe("Interrupts and Timeouts", SpecPriority(10), func() {
 			Ω(rt).Should(HaveTracked("A"))
 			Ω(reporter.Did.Find("A")).Should(HaveTimedOut(clLine(-1)))
 			Ω(reporter.Did.Find("A")).Should(HaveTimedOut(`A spec timeout occurred`))
-			Ω(reporter.Did.Find("A").Failure.AdditionalFailure).Should(HaveFailed(MatchRegexp("A spec timeout occurred and then the following failure was recorded in the timedout node before it exited:\nContext was cancelled \\(cause: spec timeout occurred\\) after .*\nExpected\n    <string>: foo\nto equal\n    <string>: bar"), clLine(1)))
+			Ω(reporter.Did.Find("A").Failure.AdditionalFailure).Should(HaveFailed(MatchRegexp("A spec timeout occurred and then the following failure was recorded in the timedout node before it exited:\nContext was cancelled \\(cause: spec timeout occurred\\) after .*\nExpected\n    <string>: foo\nto equal\n    <string>: bar")))
+			// The location is checked separately (rather than passing clLine(1) to HaveFailed above) because
+			// HaveFailed compares the whole types.CodeLocation with Equal, including FullStackTrace.
+			// Failures recorded via Fail() carry a stack trace that types.PruneStack filters by dropping
+			// every frame whose file path matches "/ginkgo/". That leaves the trace empty only when the repo
+			// is checked out under a directory named "ginkgo" (as upstream CI does); under any other path,
+			// e.g. a fork cloned as "onsi-ginkgo", the frames survive and an Equal comparison against a
+			// location with no stack trace fails. We only care about file and line here, so clear
+			// FullStackTrace before comparing to keep the test independent of the checkout path.
+			additionalFailureLocation := reporter.Did.Find("A").Failure.AdditionalFailure.Failure.Location
+			additionalFailureLocation.FullStackTrace = ""
+			Ω(additionalFailureLocation).Should(Equal(clLine(1)))
 			Ω(reporter.Did.Find("A").Failure.ProgressReport.Message).Should(Equal("{{bold}}This is the Progress Report generated when the spec timeout occurred:{{/}}"))
 			Ω(reporter.Did.Find("A").Failure.ProgressReport.AdditionalReports).Should(ConsistOf("Expected\n    <string>: foo\nto equal\n    <string>: bar"))
 		})
